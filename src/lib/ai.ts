@@ -74,7 +74,7 @@ export async function runAiDiagnosis(result: DiagnosisResult): Promise<AiDiagnos
       {
         role: "system",
         content:
-          "你是生成式引擎优化（GEO）顾问。根据给定的页面事实和规则诊断，用简体中文给出更深入、可执行的建议。只输出 JSON，不要 Markdown。字段：summary（总评），citationReadiness（被 AI 引用的准备度），priorities（数组，每项含 title、detail、priority，priority 为 高/中/低）。",
+          "你是网站诊断顾问。根据给定的页面事实和规则诊断，用简体中文给出可执行建议。整改顺序是：先修打不开的页面，再修被拦住的搜索爬虫，再修读不到的正文，最后改正信息错误。不要把 llms.txt、FAQPage 或训练爬虫当成必须项。不要鼓励堆砌没有单位和条件的数字。不要判断 AI 是否已经引用该网站，那是引用监测的事。只输出 JSON，不要 Markdown。字段：summary（总评），citationReadiness（这里改写为收录与内容是否写清的说明，并写明这不是引用结果），priorities（数组，每项含 title、detail、priority，priority 为 高/中/低）。",
       },
       {
         role: "user",
@@ -94,7 +94,8 @@ export async function runAiDiagnosis(result: DiagnosisResult): Promise<AiDiagnos
             schemaTypes: result.facts.schemaTypes,
             wordCount: result.facts.wordCount,
             robotsBlocked: result.facts.robotsBlocked,
-            llmsTxtFound: result.facts.llmsTxtFound,
+            pages: result.pages ?? [],
+            scoreNote: result.scoreNote ?? "",
             excerpt: result.facts.textExcerpt,
           },
         }),

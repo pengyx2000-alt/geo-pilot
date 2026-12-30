@@ -52,8 +52,9 @@ Vercel 不负责替你注册域名。先在域名注册商购买，例如阿里�
 
 1. 管理员登录后打开「AI 设置」
 2. 填写诊断用的 API 地址、模型名和 API Key
-3. 如需引用监测，再分别配置 ChatGPT、Perplexity、Gemini、Claude
+3. 如需引用监测，再分别配置 ChatGPT、Perplexity、Gemini、Claude、豆包、DeepSeek、Kimi、通义千问、腾讯元宝。没有密钥的引擎会显示未配置
 4. 客户网站上的追踪代码，要换成你的正式域名，例如 `https://你的域名/tracker.js`
+5. 如需定时复测，在 Vercel 项目环境变量中新增 `CRON_SECRET`，填一段足够长的随机字符串。仓库里的 `vercel.json` 会每天请求一次 `/api/cron/citations`。Vercel 会带上 `Authorization: Bearer` 和这个密钥。没有这项配置时，定时接口不会运行，手动探测不受影响。每个项目的复测间隔至少 24 小时，每次最多 6 个问题、3 个引擎
 
 ## 注意
 

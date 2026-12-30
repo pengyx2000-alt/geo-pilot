@@ -176,7 +176,11 @@ async function readLimited(response: Awaited<ReturnType<typeof undiciFetch>>): P
   return new TextDecoder("utf-8", { fatal: false }).decode(merged);
 }
 
-export async function safeFetch(rawUrl: string, accept = "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8"): Promise<SafeResponse> {
+export async function safeFetch(
+  rawUrl: string,
+  accept = "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+  options?: { userAgent?: string },
+): Promise<SafeResponse> {
   let current = parsePublicHttpUrl(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     await assertPublicHost(current.hostname);
@@ -190,7 +194,7 @@ export async function safeFetch(rawUrl: string, accept = "text/html,application/
         dispatcher,
         signal: controller.signal,
         headers: {
-          "user-agent": "YinhangGEO/1.0 (+https://geo-pilot.local; website diagnosis)",
+          "user-agent": options?.userAgent?.trim() || "YinhangGEO/1.0 (+https://geo-pilot.local; website diagnosis)",
           accept,
         },
       });

@@ -19,10 +19,10 @@ export default function HomePage() {
 
       <section className="hero">
         <div>
-          <div className="eyebrow">面向内容团队与增长团队的 GEO 工作台</div>
-          <h1>让网页被 AI 找到、读懂，并愿意引用</h1>
+          <div className="eyebrow">面向企业的 GEO 诊断与监测</div>
+          <h1>先确认网页能被找到、读懂，再核对 AI 有没有说对</h1>
           <p className="lead">
-            输入网址，引航会检查 AI 爬虫是否可达、llms.txt、结构化数据、正文是否写在 HTML 里，以及作者与来源信号。每条问题都附带可执行的修改方法。上线追踪代码后，还能实时看到访问来自 ChatGPT、Perplexity，还是百度与 Google。
+            输入网址后，引航按抓取、收录、内容给出整改顺序：先修打不开的页面、被拦住的搜索爬虫、读不到的正文和信息错误。收录请到站长后台确认。AI 有没有提到、推荐或引用官网，用引用监测单独核对。访客追踪统计的是打开了页面的人，不是爬虫抓取。
           </p>
           <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
             <Link href="/register" className="btn btn-primary">创建账号并诊断</Link>
@@ -31,51 +31,43 @@ export default function HomePage() {
         </div>
         <div className="panel" style={{ padding: 22 }}>
           <div className="small muted">一次诊断会给出</div>
-          <div style={{ display: "flex", gap: 18, alignItems: "center", margin: "16px 0" }}>
-            <div className="score-ring" style={{ ["--score" as string]: 72 }}>
-              <div style={{ textAlign: "center" }}>
-                <b style={{ fontSize: 28 }}>72</b>
-                <div className="small muted">综合分</div>
-              </div>
-            </div>
-            <div>
-              <h3>示例报告结构</h3>
-              <p className="muted small" style={{ lineHeight: 1.7 }}>
-                综合评分、分项得分、按严重程度排列的问题，以及每一项的修改步骤。配置 AI 后，后台还会补充更深一层的引用建议。
-              </p>
-            </div>
+          <div style={{ margin: "16px 0" }}>
+            <h3>整改顺序，而不是引用承诺</h3>
+            <p className="muted small" style={{ lineHeight: 1.7 }}>
+              报告先列出打不开、拦爬虫、正文读不到和信息缺项。综合分如果展示，会公开扣分规则，并写明它不是引用效果。
+            </p>
           </div>
           <div className="grid-3" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-            <div className="card"><div className="small muted">AI 爬虫</div><b>可达性</b></div>
-            <div className="card"><div className="small muted">内容结构</div><b>可引用</b></div>
-            <div className="card"><div className="small muted">流量来源</div><b>实时分</b></div>
+            <div className="card"><div className="small muted">抓取</div><b>搜索爬虫</b></div>
+            <div className="card"><div className="small muted">内容</div><b>事实是否写清</b></div>
+            <div className="card"><div className="small muted">监测</div><b>分开记录</b></div>
           </div>
         </div>
       </section>
 
       <section id="features" className="grid-2" style={{ paddingBottom: 28, gridTemplateColumns: "1fr 1fr" }}>
         <article className="card">
-          <h3>网址 GEO 诊断</h3>
+          <h3>网址诊断</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
-            检查 GPTBot、OAI-SearchBot、PerplexityBot、ClaudeBot、Google-Extended、Bytespider 等规则，并评估标题、摘要、标题层级、FAQ 与内链。
+            检查页面能否打开，Baiduspider、Googlebot、bingbot、OAI-SearchBot、PerplexityBot、Claude-SearchBot 是否被拦，以及公司介绍、产品、服务、案例和文章有没有写清该有的事实。llms.txt 和训练爬虫限制不是主要扣分项。
           </p>
         </article>
         <article className="card">
-          <h3>后台 AI 深诊</h3>
+          <h3>后台补充诊断</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
-            管理员可接入任意 OpenAI 兼容接口。密钥只保存在服务器。未配置时，规则诊断仍然完整可用。
+            管理员可接入模型，按同样的整改顺序补充说明。密钥只保存在服务器。未配置时，规则诊断仍然可用。
           </p>
         </article>
         <article className="card" id="monitor">
-          <h3>AI 与搜索流量分流</h3>
+          <h3>访客来源，不是爬虫抓取</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
-            嵌入一小段追踪代码后，工作台实时展示 AI 来源、自然搜索和其他访问的数量、占比、平台分布与落地页。
+            嵌入追踪代码后，看板统计打开了页面的访客来自哪里。很多 AI 跳转不会带来源，这部分会落在其他。可以用约定的 UTM 标记补识别。爬虫抓取要另看服务器日志。
           </p>
         </article>
         <article className="card" id="citations">
-          <h3>AI 回答里有没有你</h3>
+          <h3>提及、推荐、引用官网分开记</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
-            准备买家会问的问题，向已接入的引擎提问，记录品牌或域名是否被引用、出现位置，以及竞品被提到的次数，并保留每次探测历史。
+            向已配置的接口提问，并写明平台和模型。这不等于用户在 App 或网页里看到的回答。带品牌名的问题单独统计。没有返回来源链接时，正文里的域名不算官网引用。
           </p>
         </article>
       </section>
