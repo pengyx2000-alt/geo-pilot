@@ -35,6 +35,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/app/diagnose", label: "网址诊断" },
     { href: "/app/diagnoses", label: "诊断历史" },
     { href: "/app/sites", label: "流量监测" },
+    { href: "/app/citations", label: "引用监测" },
   ];
   if (me?.user.role === "admin") links.push({ href: "/app/settings", label: "AI 设置" });
 

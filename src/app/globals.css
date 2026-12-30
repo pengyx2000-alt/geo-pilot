@@ -200,6 +200,8 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
   background: rgba(255, 253, 248, 0.72);
 }
 
+.side p { overflow-wrap: anywhere; }
+
 .side a, .side button.linkish {
   display: block;
   width: 100%;

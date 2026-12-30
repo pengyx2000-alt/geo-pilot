@@ -9,6 +9,7 @@ export default function HomePage() {
         <nav className="nav-links">
           <a href="#features">能力</a>
           <a href="#monitor">流量监测</a>
+          <a href="#citations">引用监测</a>
         </nav>
         <div style={{ display: "flex", gap: 10 }}>
           <Link href="/login" className="btn btn-ghost">登录</Link>
@@ -52,7 +53,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="features" className="grid-3" style={{ paddingBottom: 28 }}>
+      <section id="features" className="grid-2" style={{ paddingBottom: 28, gridTemplateColumns: "1fr 1fr" }}>
         <article className="card">
           <h3>网址 GEO 诊断</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
@@ -69,6 +70,12 @@ export default function HomePage() {
           <h3>AI 与搜索流量分流</h3>
           <p className="muted" style={{ lineHeight: 1.7 }}>
             嵌入一小段追踪代码后，工作台实时展示 AI 来源、自然搜索和其他访问的数量、占比、平台分布与落地页。
+          </p>
+        </article>
+        <article className="card" id="citations">
+          <h3>AI 回答里有没有你</h3>
+          <p className="muted" style={{ lineHeight: 1.7 }}>
+            准备买家会问的问题，向已接入的引擎提问，记录品牌或域名是否被引用、出现位置，以及竞品被提到的次数，并保留每次探测历史。
           </p>
         </article>
       </section>

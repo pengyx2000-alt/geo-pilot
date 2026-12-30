@@ -36,6 +36,7 @@ export default function DashboardPage() {
       <div style={{ display: "flex", gap: 12, margin: "20px 0" }}>
         <Link href="/app/diagnose" className="btn btn-primary">诊断一个网址</Link>
         <Link href="/app/sites" className="btn btn-ghost">管理监测站点</Link>
+        <Link href="/app/citations" className="btn btn-ghost">查看 AI 引用</Link>
       </div>
       <div className="card">
         <h3>最近诊断</h3>

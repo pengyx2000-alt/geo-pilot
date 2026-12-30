@@ -13,7 +13,7 @@ function allowLocalAi(): boolean {
   return (process.env.CURSOR_APP_ID?.trim() ?? "") === "";
 }
 
-function assertAiUrl(raw: string): URL {
+export function assertAiUrl(raw: string): URL {
   let url: URL;
   try {
     url = new URL(raw);
