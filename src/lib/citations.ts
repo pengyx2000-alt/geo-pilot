@@ -275,7 +275,7 @@ export function summarizeRun(answers: SummaryAnswer[], simulated = false): RunSu
   const branded = ok.filter((item) => item.prompt_kind === "branded");
   const mentioned = natural.filter((item) => item.brand_mentioned);
   const recommended = recommendPool.filter((item) => item.recommended);
-  const official = citationPool.filter((item) => item.official_cited || item.cited);
+  const official = citationPool.filter((item) => item.official_cited);
   const positions = official.map((item) => item.cite_position).filter((item): item is number => typeof item === "number");
   const engines = new Map<string, { name: string; answers: number; mentioned: number; recommended: number; officialCited: number }>();
   const competitors = new Map<string, number>();
@@ -285,7 +285,7 @@ export function summarizeRun(answers: SummaryAnswer[], simulated = false): RunSu
     engine.answers += 1;
     if (answer.brand_mentioned) engine.mentioned += 1;
     if (answer.recommended) engine.recommended += 1;
-    if (answer.official_cited || answer.cited) engine.officialCited += 1;
+    if (answer.official_cited) engine.officialCited += 1;
     engines.set(answer.engine_name, engine);
     const hits = Array.isArray(answer.competitor_hits)
       ? answer.competitor_hits
@@ -310,7 +310,7 @@ export function summarizeRun(answers: SummaryAnswer[], simulated = false): RunSu
       answers: branded.length,
       mentioned: branded.filter((item) => item.brand_mentioned).length,
       recommended: branded.filter((item) => item.recommended).length,
-      officialCited: branded.filter((item) => item.sources_returned && (item.official_cited || item.cited)).length,
+      officialCited: branded.filter((item) => item.sources_returned && item.official_cited).length,
     },
     sourcesUnobserved: natural.filter((item) => !item.sources_returned).length,
     negativeMentions: natural.filter((item) => item.negative_mention).length,
