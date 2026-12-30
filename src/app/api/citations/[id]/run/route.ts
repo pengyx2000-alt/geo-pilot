@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { runCitationProbe } from "@/lib/run-probe";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const blocked = assertSameOriginMutation(request);

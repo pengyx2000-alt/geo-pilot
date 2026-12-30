@@ -21,6 +21,12 @@ env -u DATABASE_URL npm run dev
 
 未设置 `DATABASE_URL` 时，本地使用 PGlite，数据保存在 `.pglite/`。
 
+## 部署
+
+GitHub 保存代码。对外网站部署到 Vercel，并连接 Postgres。步骤见 [DEPLOY.md](./DEPLOY.md)。
+
+生产环境必须设置 `DATABASE_URL`。应用启动后会自动执行 `migrations/` 里的建表语句。
+
 ## 需要配置的内容
 
 - 管理员登录后，在「AI 设置」填写页面诊断用的 API Base URL、模型名和 API Key

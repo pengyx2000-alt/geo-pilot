@@ -10,7 +10,7 @@ function completionsUrl(baseUrl: string): string {
 }
 
 function allowLocalAi(): boolean {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") === "";
+  return process.env.NODE_ENV !== "production";
 }
 
 export function assertAiUrl(raw: string): URL {
