@@ -26,7 +26,7 @@ export default function DashboardPage() {
   return (
     <div>
       <h1 style={{ fontSize: 32 }}>工作台</h1>
-      <p className="muted">从这里开始一次 GEO 诊断，或查看站点的实时来源。</p>
+      <p className="muted">从这里开始一次网址诊断，或按站点查看引用监测和访客来源。诊断分数不是引用效果。</p>
       {aiEnabled === false ? <p className="notice" style={{ marginTop: 16 }}>AI 深度分析尚未启用。规则诊断可以正常使用。管理员可在 AI 设置中接入模型。</p> : null}
       <div className="grid-3" style={{ marginTop: 20 }}>
         <div className="card stat"><span className="muted small">历史诊断</span><b>{aiEnabled === null ? "—" : diagnoses.length}</b></div>

@@ -39,8 +39,8 @@ export default function SitesPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 32 }}>流量监测</h1>
-      <p className="muted">登记你自己的网站，嵌入追踪代码后即可实时区分 AI 来源与自然搜索。</p>
+      <h1 style={{ fontSize: 32 }}>站点与流量</h1>
+      <p className="muted">登记你自己的网站。站点页会按同一个域名放上诊断、引用监测和访客来源。这里统计的是打开了页面的访客，不是爬虫抓取。</p>
       <form className="card sites-form" style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }} onSubmit={onSubmit}>
         <label className="field" style={{ margin: 0 }}><span>站点名称</span><input value={name} onChange={(e) => setName(e.target.value)} required /></label>
         <label className="field" style={{ margin: 0 }}><span>域名</span><input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" required /></label>

@@ -34,8 +34,11 @@ export default function DiagnosisDetailPage() {
   if (!result) return <p className="muted">正在载入报告…</p>;
   return (
     <div>
-      <h1 style={{ fontSize: 32, marginBottom: 16 }}>诊断报告</h1>
-      <DiagnosisReport result={result} />
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+        <h1 style={{ fontSize: 32 }}>诊断报告</h1>
+        <a className="btn btn-ghost" href={`/api/diagnoses/${params.id}/export`}>导出报告</a>
+      </div>
+      <DiagnosisReport result={result} diagnosisId={params.id} />
     </div>
   );
 }

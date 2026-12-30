@@ -47,6 +47,28 @@ export type AiDiagnosis = {
   priorities: { title: string; detail: string; priority: string }[];
 };
 
+export type DiagnosedPage = {
+  url: string;
+  role: string;
+  status: number;
+  title: string;
+  wordCount: number;
+};
+
+export type DiagnosisDrafts = {
+  robotsTxt: string;
+  sitemapXml: string;
+  jsonLd: string;
+};
+
+export type DiagnosisDiff = {
+  previousId: string | null;
+  previousAt: string | null;
+  resolved: { id: string; title: string }[];
+  remaining: { id: string; title: string }[];
+  added: { id: string; title: string }[];
+};
+
 export type DiagnosisResult = {
   url: string;
   finalUrl: string;
@@ -59,4 +81,12 @@ export type DiagnosisResult = {
   ai: AiDiagnosis | null;
   aiStatus: "disabled" | "ok" | "error";
   aiMessage: string;
+  pages?: DiagnosedPage[];
+  fixOrder?: { step: number; title: string; items: string[] }[];
+  scoreRules?: string[];
+  scoreNote?: string;
+  indexNotes?: string[];
+  drafts?: DiagnosisDrafts;
+  diff?: DiagnosisDiff;
+  domain?: string;
 };

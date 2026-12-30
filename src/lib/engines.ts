@@ -2,7 +2,16 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { sql } from "./db";
 import { getAiSettings, maskKey } from "./settings";
 
-export type EngineId = "chatgpt" | "perplexity" | "gemini" | "claude";
+export type EngineId =
+  | "chatgpt"
+  | "perplexity"
+  | "gemini"
+  | "claude"
+  | "doubao"
+  | "deepseek"
+  | "kimi"
+  | "qwen"
+  | "yuanbao";
 
 export type EngineConfig = {
   id: EngineId;
@@ -23,7 +32,14 @@ const DEFAULTS: EngineConfig[] = [
   { id: "perplexity", name: "Perplexity", apiStyle: "openai", baseUrl: "https://api.perplexity.ai", model: "sonar", apiKey: "" },
   { id: "gemini", name: "Gemini", apiStyle: "openai", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash", apiKey: "" },
   { id: "claude", name: "Claude", apiStyle: "anthropic", baseUrl: "https://api.anthropic.com", model: "claude-3-5-haiku-latest", apiKey: "" },
+  { id: "doubao", name: "豆包", apiStyle: "openai", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", model: "doubao-pro-32k", apiKey: "" },
+  { id: "deepseek", name: "DeepSeek", apiStyle: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "" },
+  { id: "kimi", name: "Kimi", apiStyle: "openai", baseUrl: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", apiKey: "" },
+  { id: "qwen", name: "通义千问", apiStyle: "openai", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", apiKey: "" },
+  { id: "yuanbao", name: "腾讯元宝", apiStyle: "openai", baseUrl: "https://api.hunyuan.cloud.tencent.com/v1", model: "hunyuan-turbos-latest", apiKey: "" },
 ];
+
+export const MAX_ENGINES_PER_RUN = 4;
 
 async function kvGet(key: string): Promise<string | null> {
   const rows = await sql<{ value: string }>("select value from app_kv where key = $1", [key]);
@@ -63,7 +79,7 @@ async function decrypt(payload: string): Promise<string> {
 }
 
 function isEngineId(value: string): value is EngineId {
-  return value === "chatgpt" || value === "perplexity" || value === "gemini" || value === "claude";
+  return DEFAULTS.some((item) => item.id === value);
 }
 
 export async function getEngines(): Promise<EngineConfig[]> {
@@ -106,7 +122,7 @@ export async function getConfiguredEngines(): Promise<EngineConfig[]> {
   if (fallback.baseUrl && fallback.model && fallback.apiKey) {
     return [{
       id: "chatgpt",
-      name: "已配置模型",
+      name: "已配置模型（接口探测）",
       apiStyle: "openai",
       baseUrl: fallback.baseUrl,
       model: fallback.model,
@@ -126,6 +142,10 @@ export async function listEnginesPublic(): Promise<EnginePublic[]> {
     apiKeyMasked: maskKey(engine.apiKey),
     configured: Boolean(engine.baseUrl && engine.model && engine.apiKey),
   }));
+}
+
+export async function unconfiguredEngineNames(): Promise<string[]> {
+  return (await listEnginesPublic()).filter((engine) => !engine.configured).map((engine) => engine.name);
 }
 
 export async function saveEngines(input: { id: string; baseUrl?: string; model?: string; apiStyle?: string; apiKey?: string }[]): Promise<void> {

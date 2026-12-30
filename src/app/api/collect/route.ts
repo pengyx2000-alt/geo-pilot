@@ -1,4 +1,4 @@
-import { classifyReferrer, hostMatchesDomain } from "@/lib/classify";
+import { classifyLanding, hostMatchesDomain } from "@/lib/classify";
 import { sql } from "@/lib/db";
 import { publicJson } from "@/lib/http";
 import { newId } from "@/lib/ids";
@@ -66,9 +66,9 @@ export async function POST(request: Request) {
   const siteLimit = rateLimit(`collect-site:${site.id}`, 2000, 60 * 60_000);
   if (!siteLimit.ok) return publicJson({ error: "rate_limited" }, 429);
 
-  const classified = classifyReferrer(payload.referrer, site.domain);
-  const landingPath = `${landing.pathname || "/"}`.slice(0, 300);
-  const landingUrl = `${landing.origin}${landing.pathname || "/"}`.slice(0, 500);
+  const landingUrl = `${landing.origin}${landing.pathname || "/"}${landing.search}`.slice(0, 2000);
+  const classified = classifyLanding(payload.referrer, landingUrl, site.domain);
+  const landingPath = `${landing.pathname || "/"}${landing.search}`.slice(0, 500);
 
   await sql(
     `insert into visits (id, site_id, landing_url, landing_path, referrer_host, source_type, source_name)

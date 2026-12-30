@@ -1,17 +1,19 @@
-export const AI_CRAWLERS = [
-  { token: "GPTBot", label: "GPTBot（OpenAI 训练/抓取）" },
-  { token: "OAI-SearchBot", label: "OAI-SearchBot（ChatGPT 搜索）" },
-  { token: "ChatGPT-User", label: "ChatGPT-User（用户触发访问）" },
-  { token: "PerplexityBot", label: "PerplexityBot" },
-  { token: "ClaudeBot", label: "ClaudeBot" },
-  { token: "anthropic-ai", label: "anthropic-ai" },
-  { token: "Google-Extended", label: "Google-Extended（Gemini / AI 概览）" },
-  { token: "Googlebot", label: "Googlebot" },
-  { token: "Bytespider", label: "Bytespider（豆包等）" },
-  { token: "Applebot-Extended", label: "Applebot-Extended" },
-  { token: "CCBot", label: "CCBot" },
-  { token: "meta-externalagent", label: "meta-externalagent" },
+export const SEARCH_CRAWLERS = [
+  { token: "Baiduspider", label: "Baiduspider（百度搜索）", userAgent: "Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)" },
+  { token: "Googlebot", label: "Googlebot", userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
+  { token: "bingbot", label: "bingbot", userAgent: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" },
+  { token: "OAI-SearchBot", label: "OAI-SearchBot（ChatGPT 搜索）", userAgent: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot" },
+  { token: "PerplexityBot", label: "PerplexityBot", userAgent: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)" },
+  { token: "Claude-SearchBot", label: "Claude-SearchBot", userAgent: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +https://www.anthropic.com)" },
 ] as const;
+
+export const TRAINING_CRAWLERS = [
+  { token: "GPTBot", label: "GPTBot（训练）" },
+  { token: "ClaudeBot", label: "ClaudeBot（训练）" },
+  { token: "Google-Extended", label: "Google-Extended（训练）" },
+] as const;
+
+export const AI_CRAWLERS = [...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS];
 
 type Group = {
   agents: string[];
@@ -64,7 +66,6 @@ function allowedByGroup(group: Group | undefined, path: string): boolean | null 
   let matchedLength = -1;
   for (const rule of group.rules) {
     if (!rule.path && !rule.allow) {
-      // Empty Disallow means allow all.
       if (matchedLength < 0) {
         decision = true;
         matchedLength = 0;
@@ -81,27 +82,51 @@ function allowedByGroup(group: Group | undefined, path: string): boolean | null 
   return decision;
 }
 
-export function evaluateRobots(robotsTxt: string | null, pagePath: string): {
-  blocked: { token: string; label: string }[];
-  allowed: { token: string; label: string }[];
-  missing: boolean;
-} {
+function evaluateList(
+  robotsTxt: string | null,
+  pagePath: string,
+  crawlers: readonly { token: string; label: string }[],
+): { blocked: { token: string; label: string }[]; allowed: { token: string; label: string }[] } {
   if (!robotsTxt) {
     return {
       blocked: [],
-      allowed: AI_CRAWLERS.map((item) => ({ token: item.token, label: item.label })),
-      missing: true,
+      allowed: crawlers.map((item) => ({ token: item.token, label: item.label })),
     };
   }
   const groups = parseRobots(robotsTxt);
   const star = groups.find((group) => group.agents.includes("*"));
   const blocked: { token: string; label: string }[] = [];
   const allowed: { token: string; label: string }[] = [];
-  for (const crawler of AI_CRAWLERS) {
+  for (const crawler of crawlers) {
     const specific = groups.find((group) => group.agents.includes(crawler.token.toLowerCase()));
     const decision = allowedByGroup(specific, pagePath) ?? allowedByGroup(star, pagePath);
     if (decision === false) blocked.push({ token: crawler.token, label: crawler.label });
     else allowed.push({ token: crawler.token, label: crawler.label });
   }
-  return { blocked, allowed, missing: false };
+  return { blocked, allowed };
+}
+
+export function sitemapDeclared(robotsTxt: string | null): boolean {
+  if (!robotsTxt) return false;
+  return /^\s*sitemap\s*:/im.test(robotsTxt);
+}
+
+export function evaluateRobots(robotsTxt: string | null, pagePath: string): {
+  blocked: { token: string; label: string }[];
+  allowed: { token: string; label: string }[];
+  searchBlocked: { token: string; label: string }[];
+  trainingBlocked: { token: string; label: string }[];
+  missing: boolean;
+  sitemapDeclared: boolean;
+} {
+  const search = evaluateList(robotsTxt, pagePath, SEARCH_CRAWLERS);
+  const training = evaluateList(robotsTxt, pagePath, TRAINING_CRAWLERS);
+  return {
+    blocked: search.blocked,
+    allowed: search.allowed,
+    searchBlocked: search.blocked,
+    trainingBlocked: training.blocked,
+    missing: !robotsTxt,
+    sitemapDeclared: sitemapDeclared(robotsTxt),
+  };
 }

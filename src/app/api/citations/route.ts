@@ -1,8 +1,8 @@
 import { requireUserFromRequest } from "@/lib/auth";
-import { defaultPrompts, parseCompetitors } from "@/lib/citations";
+import { defaultPrompts, parseAliases, parseCompetitors } from "@/lib/citations";
 import { normalizeDomain } from "@/lib/classify";
 import { sql } from "@/lib/db";
-import { getConfiguredEngines } from "@/lib/engines";
+import { getConfiguredEngines, listEnginesPublic } from "@/lib/engines";
 import { assertSameOriginMutation, json } from "@/lib/http";
 import { newId } from "@/lib/ids";
 
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     last_run_at: string | null;
   }>(
     `select p.id, p.name, p.brand, p.domain, p.created_at,
-            (r.summary_json->>'presence')::float as last_presence,
+            coalesce((r.summary_json->'mentionRate'->>'rate')::float, (r.summary_json->>'presence')::float) as last_presence,
             r.started_at as last_run_at
      from citation_projects p
      left join lateral (
@@ -34,7 +34,13 @@ export async function GET(request: Request) {
     [user.id],
   );
   const engines = await getConfiguredEngines();
-  return json({ items, enginesReady: engines.length, engineNames: engines.map((engine) => engine.name) });
+  const catalog = await listEnginesPublic();
+  return json({
+    items,
+    enginesReady: engines.length,
+    engineNames: engines.map((engine) => engine.name),
+    engines: catalog.map((engine) => ({ name: engine.name, configured: engine.configured })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -45,6 +51,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     name?: string;
     brand?: string;
+    aliases?: string;
     domain?: string;
     topic?: string;
     competitors?: string;
@@ -61,26 +68,27 @@ export async function POST(request: Request) {
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "域名无效" }, 400);
   }
-  let competitors: { brand: string; domain: string }[] = [];
+  let competitors: ReturnType<typeof parseCompetitors> = [];
   try {
     competitors = parseCompetitors(body?.competitors ?? "");
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "竞品域名无效" }, 400);
+    return json({ error: error instanceof Error ? error.message : "竞品信息无效" }, 400);
   }
+  const aliases = parseAliases(body?.aliases ?? "");
 
   const count = await sql<{ n: string }>("select count(*)::text as n from citation_projects where user_id = $1", [user.id]);
   if (Number(count[0]?.n ?? "0") >= 10) return json({ error: "每个账号最多创建 10 个引用监测项目" }, 400);
 
   const id = newId("cit_");
   await sql(
-    `insert into citation_projects (id, user_id, name, brand, domain, topic, competitors)
-     values ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
-    [id, user.id, name, brand, domain, topic.slice(0, 60), JSON.stringify(competitors)],
+    `insert into citation_projects (id, user_id, name, brand, domain, topic, competitors, brand_aliases)
+     values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb)`,
+    [id, user.id, name, brand, domain, topic.slice(0, 60), JSON.stringify(competitors), JSON.stringify(aliases)],
   );
-  for (const prompt of defaultPrompts(brand, topic)) {
+  for (const item of defaultPrompts(brand, topic)) {
     await sql(
-      "insert into citation_prompts (id, project_id, prompt) values ($1,$2,$3)",
-      [newId("prm_"), id, prompt],
+      "insert into citation_prompts (id, project_id, prompt, kind) values ($1,$2,$3,$4)",
+      [newId("prm_"), id, item.prompt, item.kind],
     );
   }
   return json({ id });

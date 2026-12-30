@@ -76,6 +76,44 @@ function hostMatches(host: string, match: string): boolean {
   return host === match || host.endsWith(`.${match}`);
 }
 
+const AI_UTM: { match: string; name: string }[] = [
+  { match: "chatgpt", name: "ChatGPT" },
+  { match: "openai", name: "ChatGPT" },
+  { match: "perplexity", name: "Perplexity" },
+  { match: "gemini", name: "Gemini" },
+  { match: "claude", name: "Claude" },
+  { match: "copilot", name: "Copilot" },
+  { match: "deepseek", name: "DeepSeek" },
+  { match: "doubao", name: "豆包" },
+  { match: "kimi", name: "Kimi" },
+  { match: "yuanbao", name: "腾讯元宝" },
+  { match: "qwen", name: "通义千问" },
+  { match: "tongyi", name: "通义千问" },
+  { match: "yiyan", name: "文心一言" },
+];
+
+export function classifyLanding(referrer: string, landingUrl: string, landingHost?: string): Classification {
+  const fromReferrer = classifyReferrer(referrer, landingHost);
+  if (fromReferrer.sourceType !== "other" || fromReferrer.sourceName === "站内跳转") return fromReferrer;
+  try {
+    const url = new URL(landingUrl);
+    const source = (url.searchParams.get("utm_source") ?? "").trim().toLowerCase();
+    const medium = (url.searchParams.get("utm_medium") ?? "").trim().toLowerCase();
+    if (!source && medium !== "ai" && medium !== "geo") return fromReferrer;
+    const hit = AI_UTM.find((item) => source === item.match || source.includes(item.match));
+    if (hit || medium === "ai" || medium === "geo" || source === "ai") {
+      return {
+        sourceType: "ai",
+        sourceName: hit?.name ?? (source || "AI 来源"),
+        referrerHost: fromReferrer.referrerHost,
+      };
+    }
+  } catch {
+    return fromReferrer;
+  }
+  return fromReferrer;
+}
+
 export function classifyReferrer(referrer: string, landingHost?: string): Classification {
   const host = hostOf(referrer);
   if (!host) {

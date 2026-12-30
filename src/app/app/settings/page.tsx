@@ -116,7 +116,7 @@ export default function SettingsPage() {
   return (
     <div style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 32 }}>AI 设置</h1>
-      <p className="muted">上面的接口用于页面深度诊断。下面四个引擎用于引用监测。API Key 只保存在服务器，页面只会显示掩码。</p>
+      <p className="muted">上面的接口用于页面补充诊断。下面的引擎用于引用监测，包括豆包、DeepSeek、Kimi、通义千问和腾讯元宝。没有填写密钥的引擎会显示未配置，探测时不会伪造结果。API Key 只保存在服务器，页面只会显示掩码。</p>
       {error ? <p className="error">{error}</p> : null}
       <form className="panel" style={{ padding: 22, marginTop: 16 }} onSubmit={onSubmit}>
         <label className="field"><span>API Base URL</span><input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" /></label>
@@ -131,7 +131,7 @@ export default function SettingsPage() {
 
       <form className="panel" style={{ padding: 22, marginTop: 16 }} onSubmit={saveEngines}>
         <h2 style={{ fontSize: 22, marginBottom: 8 }}>引用监测引擎</h2>
-        <p className="muted small">ChatGPT、Perplexity、Gemini 使用 OpenAI 兼容的 chat/completions。Claude 使用 Anthropic Messages 接口。只配置你实际拥有密钥的引擎。</p>
+        <p className="muted small">多数引擎使用 OpenAI 兼容的 chat/completions。Claude 使用 Anthropic Messages 接口。国内引擎的默认地址和模型名可以按你的账号改掉。只配置你实际拥有密钥的引擎。接口回答不等于 App 或网页里的回答。</p>
         {engines.map((engine, index) => (
           <div key={engine.id} className="card" style={{ marginTop: 12 }}>
             <h3>{engine.name} {engine.configured ? "· 已配置" : "· 未配置"}</h3>

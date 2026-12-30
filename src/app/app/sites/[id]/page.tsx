@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type Traffic = {
   counts: { ai: number; search: number; other: number; total: number };
@@ -15,11 +15,18 @@ type Traffic = {
     id: string;
     occurred_at: string;
     landing_path: string;
+    landing_url?: string;
     source_type: "ai" | "search" | "other";
     source_name: string;
     referrer_host: string | null;
   }[];
   generatedAt: string;
+};
+
+type Overview = {
+  diagnoses: { id: string; url: string; overall_score: number | null; created_at: string }[];
+  citations: { id: string; name: string; last_run_at: string | null }[];
+  comparison: { diagnosisAt: string; laterRuns: { id: string; started_at: string }[]; note: string } | null;
 };
 
 const sourceLabel = { ai: "AI 来源", search: "自然搜索", other: "其他" };
@@ -28,15 +35,32 @@ export default function TrafficPage() {
   const params = useParams<{ id: string }>();
   const [range, setRange] = useState("24h");
   const [data, setData] = useState<Traffic | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [siteName, setSiteName] = useState("");
+  const [domain, setDomain] = useState("");
   const [error, setError] = useState("");
+  const [logText, setLogText] = useState("");
+  const [logNote, setLogNote] = useState("");
+  const [factTitle, setFactTitle] = useState("");
+  const [factBody, setFactBody] = useState("");
+  const [facts, setFacts] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
     fetch(`/api/sites/${params.id}`).then((r) => r.json()).then((payload) => {
-      if (payload.item) setSiteName(payload.item.name);
-      else setError(payload.error || "找不到站点");
+      if (payload.item) {
+        setSiteName(payload.item.name);
+        setDomain(payload.item.domain);
+      } else setError(payload.error || "找不到站点");
+    });
+    fetch(`/api/sites/${params.id}/overview`).then((r) => r.json()).then((payload) => {
+      if (payload.site) setOverview(payload);
     });
   }, [params.id]);
+
+  useEffect(() => {
+    if (!domain) return;
+    fetch(`/api/facts?domain=${encodeURIComponent(domain)}`).then((r) => r.json()).then((payload) => setFacts(payload.items ?? []));
+  }, [domain]);
 
   useEffect(() => {
     let stopped = false;
@@ -55,6 +79,40 @@ export default function TrafficPage() {
     };
   }, [params.id, range]);
 
+  async function importLogs(event: FormEvent) {
+    event.preventDefault();
+    const response = await fetch(`/api/sites/${params.id}/logs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: logText }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setLogNote(payload.error || "导入失败");
+      return;
+    }
+    const summary = payload.summary;
+    setLogNote(`${summary.note} 搜索爬虫 ${summary.searchCrawlers.map((item: { name: string; count: number }) => `${item.name} ${item.count}`).join("、") || "无"}；AI 爬虫 ${summary.aiCrawlers.map((item: { name: string; count: number }) => `${item.name} ${item.count}`).join("、") || "无"}。`);
+  }
+
+  async function saveFact(event: FormEvent) {
+    event.preventDefault();
+    const response = await fetch("/api/facts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ domain, title: factTitle, body: factBody }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setError(payload.error || "资料保存失败");
+      return;
+    }
+    setFactTitle("");
+    setFactBody("");
+    const list = await fetch(`/api/facts?domain=${encodeURIComponent(domain)}`).then((r) => r.json());
+    setFacts(list.items ?? []);
+  }
+
   if (error) return <p className="error">{error}</p>;
 
   const maxBar = Math.max(1, ...(data?.timeline.map((item) => item.ai + item.search + item.other) ?? [1]));
@@ -63,8 +121,8 @@ export default function TrafficPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ fontSize: 32 }}>{siteName || "实时流量"}</h1>
-          <p className="muted">看板每 2.5 秒刷新。最近更新：{data ? new Date(data.generatedAt).toLocaleTimeString("zh-CN") : "正在载入实时数据…"}</p>
+          <h1 style={{ fontSize: 32 }}>{siteName || "站点"}</h1>
+          <p className="muted">同一域名下的诊断、引用监测和访客来源。看板每 2.5 秒刷新。最近更新：{data ? new Date(data.generatedAt).toLocaleTimeString("zh-CN") : "正在载入…"}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {["24h", "7d", "30d"].map((item) => (
@@ -76,9 +134,27 @@ export default function TrafficPage() {
         </div>
       </div>
 
+      <p className="notice" style={{ marginTop: 16 }}>这里统计的是打开了页面的访客来源，不是 AI 爬虫来抓取。很多 AI 跳转不会带来源信息，这部分会算进其他。落地地址会保留问号后面的参数，可用 utm_source=chatgpt、deepseek、doubao 等约定值，或 utm_medium=ai 识别 AI 来源。</p>
+
+      <div className="grid-2" style={{ marginTop: 16 }}>
+        <div className="card">
+          <h3>网址诊断</h3>
+          {(overview?.diagnoses ?? []).length === 0 ? <p className="muted">这个域名还没有诊断记录。</p> : overview?.diagnoses.map((item) => (
+            <p key={item.id}><Link href={`/app/diagnoses/${item.id}`}>{item.url}</Link> · {item.overall_score ?? "—"} · {new Date(item.created_at).toLocaleString("zh-CN")}</p>
+          ))}
+        </div>
+        <div className="card">
+          <h3>引用监测</h3>
+          {(overview?.citations ?? []).length === 0 ? <p className="muted">这个域名还没有引用监测项目。</p> : overview?.citations.map((item) => (
+            <p key={item.id}><Link href={`/app/citations/${item.id}`}>{item.name}</Link> · {item.last_run_at ? new Date(item.last_run_at).toLocaleString("zh-CN") : "尚未探测"}</p>
+          ))}
+          {overview?.comparison ? <p className="small muted">{overview.comparison.note} 诊断之后的探测 {overview.comparison.laterRuns.length} 次。</p> : null}
+        </div>
+      </div>
+
       <div className="grid-3" style={{ marginTop: 18 }}>
-        <div className="card stat"><span className="muted small">AI 来源</span><b>{data ? data.counts.ai : "—"}</b><span className="small muted">{data ? `${data.share.ai}%` : "载入中"}</span></div>
-        <div className="card stat"><span className="muted small">自然搜索</span><b>{data ? data.counts.search : "—"}</b><span className="small muted">{data ? `${data.share.search}%` : "载入中"}</span></div>
+        <div className="card stat"><span className="muted small">AI 来源访客</span><b>{data ? data.counts.ai : "—"}</b><span className="small muted">{data ? `${data.share.ai}%` : "载入中"}</span></div>
+        <div className="card stat"><span className="muted small">自然搜索访客</span><b>{data ? data.counts.search : "—"}</b><span className="small muted">{data ? `${data.share.search}%` : "载入中"}</span></div>
         <div className="card stat"><span className="muted small">其他 / 直接访问</span><b>{data ? data.counts.other : "—"}</b><span className="small muted">{data ? `${data.share.other}%` : "载入中"}</span></div>
       </div>
 
@@ -97,7 +173,6 @@ export default function TrafficPage() {
           <span>{data?.timeline[0]?.label ?? ""}</span>
           <span>{data?.timeline.at(-1)?.label ?? ""}</span>
         </div>
-        <p className="small muted">绿色为 AI，紫色为自然搜索，灰色为其他。横轴按时间排列。</p>
       </div>
 
       <div className="grid-3" style={{ marginTop: 16 }}>
@@ -115,14 +190,31 @@ export default function TrafficPage() {
               <tr key={visit.id}>
                 <td>{new Date(visit.occurred_at).toLocaleTimeString("zh-CN")}</td>
                 <td><span className={`badge src-${visit.source_type}`}>{sourceLabel[visit.source_type]} · {visit.source_name}</span></td>
-                <td>{visit.landing_path}</td>
-                <td className="muted">{visit.referrer_host || "直接访问"}</td>
+                <td style={{ wordBreak: "break-all" }}>{visit.landing_url || visit.landing_path}</td>
+                <td className="muted">{visit.referrer_host || "未带来源"}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {data && data.recent.length === 0 ? <p className="muted">还没有访问。安装追踪代码后，这里会实时出现。</p> : null}
       </div>
+
+      <form className="card" style={{ marginTop: 16 }} onSubmit={importLogs}>
+        <h3>服务器日志补充</h3>
+        <p className="muted">如果能提供服务器日志，可以另外统计搜索爬虫和 AI 爬虫的抓取。这不替代上面的访客追踪。前端脚本看不到不执行 JavaScript 的爬虫。</p>
+        <textarea value={logText} onChange={(e) => setLogText(e.target.value)} rows={5} placeholder="粘贴访问日志" />
+        <button className="btn btn-ghost" style={{ marginTop: 8 }}>导入日志</button>
+        {logNote ? <p className="small" style={{ marginTop: 8 }}>{logNote}</p> : null}
+      </form>
+
+      <form className="card" style={{ marginTop: 16 }} onSubmit={saveFact}>
+        <h3>企业事实资料</h3>
+        <p className="muted">上传公司介绍、参数和资质后，点名品牌的回答会用来做基础核对。这是辅助检查，不能代替人工确认。</p>
+        <label className="field"><span>标题</span><input value={factTitle} onChange={(e) => setFactTitle(e.target.value)} /></label>
+        <label className="field"><span>正文</span><textarea value={factBody} onChange={(e) => setFactBody(e.target.value)} rows={5} /></label>
+        <button className="btn btn-ghost">保存资料</button>
+        {facts.map((item) => <p key={item.id} className="small">{item.title}</p>)}
+      </form>
     </div>
   );
 }
